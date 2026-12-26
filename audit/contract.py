@@ -67,6 +67,24 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", "", s)
 
 
+_PAGE_NO_RE = re.compile(r"^\s*\d{1,3}\s*$")
+
+
+def clean_page_text(text: str) -> str:
+    """剥离材料页脚/页眉的页码行，避免模型被页脚跳号带偏页号归因。
+
+    - 去首尾的纯数字行（页脚页码，材料物理页序与页脚不一致，页脚是硬伤不是定位依据）；
+    - 去识图描述里的「页脚页码为X」报告行。
+    """
+    lines = text.splitlines()
+    while lines and _PAGE_NO_RE.match(lines[0]):
+        lines.pop(0)
+    while lines and _PAGE_NO_RE.match(lines[-1]):
+        lines.pop()
+    lines = [ln for ln in lines if not ln.startswith("页脚页码")]
+    return "\n".join(lines)
+
+
 def normalize_findings(raw) -> dict:
     """强制输出不变量，返回 {passed, findings, error}。"""
     if not isinstance(raw, dict):

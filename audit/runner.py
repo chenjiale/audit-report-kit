@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import providers  # noqa: E402
 import contract  # noqa: E402
 from contract import (OUTPUT_CONTRACT, parse_verdict, locate_anchor, cross_validate,
-                      now_iso, sanitize, ANCHOR_OK_RATIO)  # noqa: E402
+                      clean_page_text, now_iso, sanitize, ANCHOR_OK_RATIO)  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -42,7 +42,7 @@ def load_manifest(manifest_path: Path) -> tuple[dict, dict[int, str]]:
         vis = base / f"page_{p['page']:04d}.vision.txt"
         if vis.exists():
             txt = txt + "\n" + vis.read_text(encoding="utf-8")
-        pages[p["page"]] = txt
+        pages[p["page"]] = clean_page_text(txt)
     return manifest, pages
 
 
