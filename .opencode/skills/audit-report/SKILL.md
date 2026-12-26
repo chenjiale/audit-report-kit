@@ -1,0 +1,53 @@
+---
+name: audit-report
+description: 对 PDF 方案做甲方视角多模型审计——拆页做底稿→规则检查→多审计视角主审并行→复核模型逐条核锚点→台账绑页指纹。用在"审计结论要有对应被审计内容、能回查、防假绿"的场景。
+---
+
+# 方案审计（audit-report-kit）
+
+本 skill 指向项目内 `audit/` 的实现。目标不是多抓问题，是**每条结论都能锚回原文**：
+finding 必须带 `page + 逐字 anchor`，锚点做确定性定位 + 复核模型双检，页指纹变化旧结论自动失效。
+
+## 什么时候用
+
+- 用户要对一份 PDF 方案/汇报出甲方视角审计报告；
+- 需要"结论有对应被审计内容"、可回查、多模型分视角审。
+
+## 流程（不要跳步）
+
+1. **拆页做底稿**（零模型）
+   ```bash
+   python audit/pages.py --pdf <文件.pdf> --out audit/state/manuscript
+   ```
+
+2. **识图**（多模态模型，图页→描述稿文本；文本层已覆盖可跳过）
+   ```bash
+   python audit/vision.py --manuscript audit/state/manuscript/manifest.json \
+     --model coding-plan/doubao-seed-2-1-lite-260915
+   ```
+
+3. **规则检查**（零模型：关键词 0 命中 + 数字/日期抽取）
+   ```bash
+   python audit/rules_check.py --manuscript audit/state/manuscript/manifest.json \
+     --out audit/state/rules.json
+   ```
+
+4. **多视角主审 + 复核 + 台账**
+   ```bash
+   python audit/runner.py --manuscript audit/state/manuscript/manifest.json \
+     --config audit/perspectives.json
+   ```
+
+5. **巡检（交付前）**：`python audit/stale.py --manuscript ...`，指纹变 → STALE。
+
+## 契约红线（不可改）
+
+- 每条 finding 必须有 `page` + 逐字 `anchor`，缺一 → 丢弃；去重后每视角最多 8 条。
+- 反刷绿门顺序：closeout_self_mark → same_model → no_artifacts → child_failed → sha_mismatch。
+- 复核模型必须 ≠ 主审模型；`independent=true` 只能由 runner 依据证据写，禁止手工改台账。
+
+## 自验收
+
+```bash
+python audit/acceptance.py     # 末行 SUMMARY fail=0 才算契约对齐
+```
