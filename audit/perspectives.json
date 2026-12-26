@@ -1,67 +1,42 @@
 {
   "vision": "coding-plan/doubao-seed-2-1-lite-260915",
-  "reviewer": "coding-plan/qwen3-32b-20250429",
+  "reviewer": "coding-plan/deepseek-v4-1-flash-economy-261214",
+  "authors": [
+    "coding-plan/deepseek-v4-1-flash-261214",
+    "coding-plan/glm-5-3-flash-260828",
+    "coding-plan/doubao-seed-2-1-lite-260915"
+  ],
   "min_votes": 2,
   "perspectives": [
     {
       "id": "01_commercial",
       "name": "商务/采购",
-      "rubric": "rubric/01_commercial.md",
-      "models": [
-        "coding-plan/glm-4-5-air-20250728",
-        "coding-plan/qwen3-14b-20250429",
-        "coding-plan/deepseek-v4-1-flash-economy-261214"
-      ]
+      "rubric": "rubric/01_commercial.md"
     },
     {
       "id": "02_compliance",
       "name": "合规/信创",
-      "rubric": "rubric/02_compliance.md",
-      "models": [
-        "coding-plan/glm-5-3-flash-260828",
-        "coding-plan/doubao-seed-2-1-lite-260915",
-        "coding-plan/qwen3-14b-20250429"
-      ]
+      "rubric": "rubric/02_compliance.md"
     },
     {
       "id": "03_security",
       "name": "安全/隐私",
-      "rubric": "rubric/03_security.md",
-      "models": [
-        "coding-plan/deepseek-v4-1-flash-261214",
-        "coding-plan/glm-5-3-flash-260828",
-        "coding-plan/qwen3-14b-20250429"
-      ]
+      "rubric": "rubric/03_security.md"
     },
     {
       "id": "04_data_ai",
       "name": "数据与AI治理",
-      "rubric": "rubric/04_data_ai.md",
-      "models": [
-        "coding-plan/doubao-seed-2-0-lite-260428",
-        "coding-plan/deepseek-v4-1-flash-economy-261214",
-        "coding-plan/glm-4-5-air-20250728"
-      ]
+      "rubric": "rubric/04_data_ai.md"
     },
     {
       "id": "05_architecture",
       "name": "架构/技术",
-      "rubric": "rubric/05_architecture.md",
-      "models": [
-        "coding-plan/deepseek-v4-1-flash-economy-261214",
-        "coding-plan/glm-5-3-flash-260828",
-        "coding-plan/doubao-seed-2-1-lite-260915"
-      ]
+      "rubric": "rubric/05_architecture.md"
     },
     {
       "id": "06_delivery",
       "name": "实施交付/运维验收",
-      "rubric": "rubric/06_delivery.md",
-      "models": [
-        "coding-plan/qwen3-14b-20250429",
-        "coding-plan/glm-4-5-air-20250728",
-        "coding-plan/deepseek-v4-1-flash-261214"
-      ]
+      "rubric": "rubric/06_delivery.md"
     }
   ]
 }

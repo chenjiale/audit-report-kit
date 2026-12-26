@@ -283,7 +283,9 @@ def main() -> int:
     def _run(p):
         models = p.get("models")
         if not isinstance(models, list) or not models:
-            models = [p["model"]] if p.get("model") else []
+            models = config.get("authors") if isinstance(config.get("authors"), list) else []
+        if not models and p.get("model"):
+            models = [p["model"]]
         if not models:
             return {"by": "runner", "perspective": p.get("id"), "name": p.get("name", p.get("id")),
                     "error": "no models", "findings": [], "anchor_fail": 0,
