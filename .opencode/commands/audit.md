@@ -19,16 +19,21 @@ description: 对 PDF 方案做甲方视角多模型审计（拆页→规则检�
    python audit/rules_check.py --manuscript audit/state/manuscript/manifest.json --out audit/state/rules.json
    ```
 
-4. 多视角主审 + 复核 + 台账
+4. 多视角 × 多模型交叉验证主审 + 复核 + 台账 + 自动生成报告
    ```bash
    python audit/runner.py --manuscript audit/state/manuscript/manifest.json --config audit/perspectives.json
    ```
 
-5. 巡检指纹
+5. （可选）从已有 state 重新生成专业审计报告（不调模型）
+   ```bash
+   python audit/report.py --manuscript audit/state/manuscript/manifest.json --state audit/state --config audit/perspectives.json
+   ```
+
+6. 巡检指纹
    ```bash
    python audit/stale.py --manuscript audit/state/manuscript/manifest.json
    ```
 
-产物在 `audit/state/`：`report.md`（报告）、`findings.json`（全量发现）、`closeout.jsonl`（台账）、`artifacts/`（各模型原始结论）。
+产物在 `audit/state/`：`report.md`（专业审计报告：封面/结论/依据/方式/执行/评级/清单/待核/整改/局限/附录/签发）+ `report.sha256`（报告内容指纹）、`findings.json`（全量发现）、`closeout.jsonl`（台账）、`artifacts/`（各模型原始结论）。
 
 契约红线见 `audit/` 各文件注释；自验收 `python audit/acceptance.py` 须 `fail=0`。

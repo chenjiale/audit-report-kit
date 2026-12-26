@@ -32,13 +32,20 @@ finding 必须带 `page + 逐字 anchor`，锚点做确定性定位 + 复核模�
      --out audit/state/rules.json
    ```
 
-4. **多视角主审 + 复核 + 台账**
+4. **多视角 × 多模型主审 + 复核 + 台账 + 自动生成报告**
    ```bash
    python audit/runner.py --manuscript audit/state/manuscript/manifest.json \
      --config audit/perspectives.json
    ```
+   每个审计视角由 3 个模型对同一份材料同一 rubric 独立出稿 → 按票数交叉验证（≥2 票=强共识）→ 锚点定位 → 独立复核 → 台账 → `report.py` 生成专业审计报告。
 
-5. **巡检（交付前）**：`python audit/stale.py --manuscript ...`，指纹变 → STALE。
+5. **（可选）从已有 state 重新生成专业审计报告（不调模型）**
+   ```bash
+   python audit/report.py --manuscript audit/state/manuscript/manifest.json \
+     --state audit/state --config audit/perspectives.json
+   ```
+
+6. **巡检（交付前）**：`python audit/stale.py --manuscript ...`，指纹变 → STALE。
 
 ## 契约红线（不可改）
 

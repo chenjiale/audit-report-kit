@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contract  # noqa: E402
-from contract import normalize_findings, locate_anchor, judge, cross_validate  # noqa: E402
+from contract import normalize_findings, locate_anchor, judge, cross_validate, clean_page_text  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -139,8 +139,24 @@ def test_cross_validate() -> int:
     return fail
 
 
+def test_clean_page() -> int:
+    cases = [
+        ("strip_leading_digits", "26\n试点方案核心架构\n正文", "试点方案核心架构\n正文"),
+        ("strip_trailing_digits", "标题内容\n42", "标题内容"),
+        ("strip_footer_line", "页脚页码为26。\n核心设计逻辑", "核心设计逻辑"),
+    ]
+    fail = 0
+    for name, raw, want in cases:
+        got = clean_page_text(raw)
+        ok = got == want
+        print(f"{'PASS' if ok else 'FAIL'} clean:{name}")
+        fail += 0 if ok else 1
+    return fail
+
+
 def main() -> int:
-    total_fail = test_normalize() + test_locate() + test_judge() + test_cross_validate()
+    total_fail = (test_normalize() + test_locate() + test_judge()
+                  + test_cross_validate() + test_clean_page())
     print(f"SUMMARY fail={total_fail}")
     return 1 if total_fail else 0
 

@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import providers  # noqa: E402
 import contract  # noqa: E402
+import report as report_mod  # noqa: E402
 from contract import (OUTPUT_CONTRACT, parse_verdict, locate_anchor, cross_validate,
                       clean_page_text, now_iso, sanitize, ANCHOR_OK_RATIO)  # noqa: E402
 
@@ -226,34 +227,6 @@ def run_perspective(pid: str, pname: str, models: list[str], rubric_path: Path,
     return rec
 
 
-def write_report(state: Path, records: list[dict]) -> Path:
-    lines = ["# 方案审计报告（自动生成）\n", f"生成时间：{now_iso()}\n"]
-    lines.append("\n## 结论总览\n")
-    lines.append("| 审计视角 | 主审模型数 | 发现数 | 锚点失败 | 独立复审 |\n|---|---|---|---|---|\n")
-    for r in records:
-        ind = "✓" if r.get("independent") else f"✗ {r.get('independent_reason')}"
-        lines.append(f"| {r['name']} | {len(r.get('author_models', []))} | {len(r['findings'])} "
-                     f"| {r.get('anchor_fail', 0)} | {ind} |\n")
-    lines.append("\n## 发现明细（带锚点 + 票数）\n")
-    for r in records:
-        if not r.get("findings"):
-            lines.append(f"\n### {r['name']}：无发现\n")
-            continue
-        lines.append(f"\n### {r['name']}（{', '.join(r.get('author_models', []))}）\n")
-        for i, f in enumerate(r["findings"]):
-            flag = "" if f.get("anchor_ok") else " ⚠锚点未核"
-            cons = "强共识" if f.get("consensus") else "单模型独有"
-            lines.append(f"\n**{i + 1}. [第{f['page']}页] {f['severity']} · "
-                         f"{f.get('votes', 0)}票·{cons}{flag}**\n")
-            lines.append(f"- 原文锚点：`{f['anchor']}`\n")
-            lines.append(f"- 为何不能接受：{f['why']}\n")
-            if f.get("ask"):
-                lines.append(f"- 建议问法：{f['ask']}\n")
-    path = state / "report.md"
-    path.write_text("\n".join(lines), encoding="utf-8")
-    return path
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description="方案审计流水线：多视角主审 + 锚点复核 + 台账")
     ap.add_argument("--manuscript", required=True, help="manifest.json 路径")
@@ -325,12 +298,12 @@ def main() -> int:
     # findings + report
     (args.state / "findings.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    report = write_report(args.state, records)
+    report_path = report_mod.write_report(mp, args.state, args.config, records)
 
     for r in records:
         ind = "OK" if r.get("independent") else f"NOT({r.get('independent_reason')})"
         print(f"RECORD {r['name']} findings={len(r['findings'])} anchor_fail={r.get('anchor_fail', 0)} {ind}")
-    print(f"SUMMARY records={len(records)} ledger={ledger} report={report}")
+    print(f"SUMMARY records={len(records)} ledger={ledger} report={report_path}")
     return 0
 
 
