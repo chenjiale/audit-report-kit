@@ -24,16 +24,21 @@ description: 对 PDF 方案做甲方视角多模型审计（拆页→规则检�
    python audit/runner.py --manuscript audit/state/manuscript/manifest.json --config audit/perspectives.json
    ```
 
-5. （可选）从已有 state 重新生成专业审计报告（不调模型）
+5. 质量补审：证据充分性审查 + 风险分级校准 + 反向审计（红队）
+   ```bash
+   python audit/quality_pass.py --manuscript audit/state/manuscript/manifest.json --state audit/state --config audit/perspectives.json
+   ```
+
+6. （可选）从已有 state 重新生成专业审计报告 + 领导一页纸（不调模型）
    ```bash
    python audit/report.py --manuscript audit/state/manuscript/manifest.json --state audit/state --config audit/perspectives.json
    ```
 
-6. 巡检指纹
+7. 巡检指纹
    ```bash
    python audit/stale.py --manuscript audit/state/manuscript/manifest.json
    ```
 
-产物在 `audit/state/`：`report.md`（专业审计报告：封面/结论/依据/方式/执行/评级/清单/待核/整改/局限/附录/签发）+ `report.sha256`（报告内容指纹）、`findings.json`（全量发现）、`closeout.jsonl`（台账）、`artifacts/`（各模型原始结论）。
+产物在 `audit/state/`：`report.md`（专业审计报告：封面/决策者一页纸/结论/方法论/执行/评级/清单/证据充分性与校准/反向审计/待核/整改/局限/附录/签发）+ `executive_summary.md`（决策者一页纸）+ `report.sha256`（报告内容指纹）、`quality.json`（质量补审结果）、`findings.json`（全量发现）、`closeout.jsonl`（台账）、`artifacts/`（各模型原始结论）。
 
 契约红线见 `audit/` 各文件注释；自验收 `python audit/acceptance.py` 须 `fail=0`。

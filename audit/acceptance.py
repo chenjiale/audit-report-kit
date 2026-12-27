@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contract  # noqa: E402
-from contract import normalize_findings, locate_anchor, judge, cross_validate, clean_page_text  # noqa: E402
+from contract import (normalize_findings, locate_anchor, judge, cross_validate,  # noqa: E402
+                      clean_page_text, calibrate_severity, effective_severity)
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -154,9 +155,43 @@ def test_clean_page() -> int:
     return fail
 
 
+def test_calibrate() -> int:
+    cases = [
+        ("insufficient_pending", calibrate_severity("insufficient", "高", "缺失", "高"), "待核"),
+        ("high_missing_P0", calibrate_severity("sufficient", "高", "缺失", "高"), "P0"),
+        ("high_partial_high_P0", calibrate_severity("sufficient", "高", "部分", "高"), "P0"),
+        ("high_partial_low_P1", calibrate_severity("sufficient", "高", "部分", "低"), "P1"),
+        ("high_present_P1", calibrate_severity("sufficient", "高", "具备", "高"), "P1"),
+        ("mid_missing_P1", calibrate_severity("sufficient", "中", "缺失", "低"), "P1"),
+        ("mid_present_P2", calibrate_severity("sufficient", "中", "具备", "高"), "P2"),
+        ("low_P2", calibrate_severity("sufficient", "低", "缺失", "高"), "P2"),
+        ("partial_P0_downgraded_P1", calibrate_severity("partial", "高", "缺失", "高"), "P1"),
+        ("missing_fields_pending", calibrate_severity("sufficient", "", "缺失", "高"), "待核"),
+    ]
+    fail = 0
+    for name, got, want in cases:
+        ok = got == want
+        print(f"{'PASS' if ok else 'FAIL'} calib:{name} got={got} want={want}")
+        fail += 0 if ok else 1
+    # effective_severity：锚点未核 / P0 有反方异议 → 待核；未校准回退初判
+    eff_cases = [
+        ("anchor_fail_pending", {"anchor_ok": False, "severity": "P0"}, "待核"),
+        ("disputed_p0_pending", {"calibrated_severity": "P0", "disputed": True}, "待核"),
+        ("clean_p0", {"calibrated_severity": "P0"}, "P0"),
+        ("fallback_severity", {"severity": "P1"}, "P1"),
+        ("suggestion_to_P2", {"severity": "suggestion"}, "P2"),
+    ]
+    for name, f, want in eff_cases:
+        got = effective_severity(f)
+        ok = got == want
+        print(f"{'PASS' if ok else 'FAIL'} eff:{name} got={got} want={want}")
+        fail += 0 if ok else 1
+    return fail
+
+
 def main() -> int:
     total_fail = (test_normalize() + test_locate() + test_judge()
-                  + test_cross_validate() + test_clean_page())
+                  + test_cross_validate() + test_clean_page() + test_calibrate())
     print(f"SUMMARY fail={total_fail}")
     return 1 if total_fail else 0
 

@@ -18,12 +18,26 @@
 
 ## 审计报告要素（report.py 生成）
 
-封面元信息（报告编号/对象/指纹/日期/密级/结论）→ 结论摘要（总体结论+风险评级+核心发现）→
-被审计对象与范围 → 审计依据与审查标准 → 审计方式与证据链 → 审计执行情况 → 分维度评价与风险评级 →
-问题清单（P0/P1/P2，带页号/逐字锚点/票数/锚点核验）→ 待核项（人工复核清单）→ 整改要求与建议 →
+输出 `report.md`（专业版）+ `executive_summary.md`（决策者一页纸）+ `report.sha256`（内容指纹）。
+
+**决策者一页纸**（领导先看）：一句话结论 → 风险评级 → 为什么要谨慎（最需关注的几条）→ 关键数字 →
+建议拍板的三件事 → 报告怎么读。
+
+**专业版**：封面元信息 → 决策者摘要 → 结论摘要 → 被审计对象与范围 → 审计依据与审查标准 →
+审计方法论与证据链（原则 / 9 步流水线 / 可复算判定规则 / 证据三性 / 质量指标 / 偏倚控制）→
+审计执行情况 → 分维度评价与风险评级 → 问题清单（P0/P1/P2，带页号/逐字锚点/票数/锚点核验/证据/校准）→
+**证据充分性与风险分级校准** → **反向审计意见（红队）** → 待核项（人工复核清单）→ 整改要求与建议 →
 审计局限与声明 → 附录（术语/规则检查/证据索引/本报告自审）→ 签发与复核。
 
 **报告自身可审计**：自动生成、可原样复算、输出 `report.sha256`、每条发现可回溯到 `artifacts/` 原始产物、`acceptance.py` 契约自验收、`stale.py` 指纹巡检。
+
+## 质量补审（quality_pass.py）—— 防止"多模型一致 ≠ 正确"
+
+1. **证据充分性审查**：独立证据审查模型（≠ 主审 ≠ 复核）逐条判断 anchor 是否足以支撑结论：`sufficient / partial / insufficient`；
+   `insufficient` → 待核；`partial` 不得单列 P0。
+2. **风险分级校准**：给出 业务影响 / 发生可能性 / 现有控制 三字段（基准决策阶段见配置），由确定性规则算级别；
+   **票数只作共识度、不参与定级**（规则见 report §3.3）。
+3. **反向审计（红队）**：独立红队模型专门找事实错误、过度推断、反例；有异议的 P0 降为待核，交人工裁决。
 
 ## 目录
 
@@ -37,13 +51,14 @@ audit-report-kit/
    ├─ vision.py        识图：图页 → 描述稿文本（并行）
    ├─ rules_check.py   规则检查（零模型）
    ├─ runner.py        多视角 × 多模型交叉验证 + 锚点复核 + 台账
-   ├─ report.py        专业审计报告生成（不调模型，可单独重算）
+   ├─ quality_pass.py  质量补审：证据充分性 / 风险校准 / 反向审计（红队）
+   ├─ report.py        专业审计报告 + 决策者一页纸（不调模型，可单独重算）
    ├─ stale.py         巡检：指纹变 → STALE
    ├─ acceptance.py    自验收（离线用例）
-   ├─ contract.py      输出契约 + 锚点定位 + 交叉验证计票 + 反刷绿门
+   ├─ contract.py      输出契约 + 锚点定位 + 交叉验证计票 + 风险校准规则 + 反刷绿门
    ├─ providers.py     模型调用层（读 opencode.json 的 provider）
    ├─ perspectives.json 视角×模型配置
-   └─ rubric/*.md      六个视角审查清单
+   └─ rubric/*.md      六个视角审查清单 + 07 证据充分性 + 08 红队
 ```
 
 ## 用法
@@ -64,11 +79,16 @@ python audit/rules_check.py --manuscript audit/state/manuscript/manifest.json \
 python audit/runner.py --manuscript audit/state/manuscript/manifest.json \
   --config audit/perspectives.json
 
-# 5) 从已有 state 重新生成专业审计报告（不调模型）
+# 5) 质量补审：证据充分性审查 + 风险分级校准 + 反向审计（红队）
+#    （默认两项都跑；只跑其一加 --evidence / --redteam）
+python audit/quality_pass.py --manuscript audit/state/manuscript/manifest.json \
+  --state audit/state --config audit/perspectives.json
+
+# 6) 从已有 state 重新生成专业审计报告 + 决策者一页纸（不调模型）
 python audit/report.py --manuscript audit/state/manuscript/manifest.json \
   --state audit/state --config audit/perspectives.json
 
-# 6) 巡检
+# 7) 巡检
 python audit/stale.py --manuscript audit/state/manuscript/manifest.json
 
 # 自验收
@@ -82,6 +102,8 @@ python audit/acceptance.py
 - 主审（每视角 3 个，同一份材料同一 rubric 交叉验证）：
   `deepseek-v4-1-flash-261214`、`glm-5-3-flash-260828`、`doubao-seed-2-1-lite-260915`
 - 独立复核：`deepseek-v4-1-flash-economy-261214`（∉ 主审模型）
+- 证据充分性审查 / 风险校准：`glm-5-2-260617`（∉ 主审、∉ 复核）
+- 反向审计（红队）：`doubao-seed-2-1-turbo-260628`
 - 识图：`doubao-seed-2-1-lite-260915`
 
 > `coding/v3` 编码套餐只支持部分模型，其余会返回 `404 UnsupportedModel`；

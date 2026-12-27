@@ -1,6 +1,9 @@
 {
   "vision": "coding-plan/doubao-seed-2-1-lite-260915",
   "reviewer": "coding-plan/deepseek-v4-1-flash-economy-261214",
+  "evidence_reviewer": "coding-plan/glm-5-2-260617",
+  "redteam": "coding-plan/doubao-seed-2-1-turbo-260628",
+  "decision_stage": "支撑集团级规模化推广 / 签约验收",
   "authors": [
     "coding-plan/deepseek-v4-1-flash-261214",
     "coding-plan/glm-5-3-flash-260828",

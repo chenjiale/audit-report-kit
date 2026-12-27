@@ -39,13 +39,22 @@ finding 必须带 `page + 逐字 anchor`，锚点做确定性定位 + 复核模�
    ```
    每个审计视角由 3 个模型对同一份材料同一 rubric 独立出稿 → 按票数交叉验证（≥2 票=强共识）→ 锚点定位 → 独立复核 → 台账 → `report.py` 生成专业审计报告。
 
-5. **（可选）从已有 state 重新生成专业审计报告（不调模型）**
+5. **质量补审：证据充分性审查 + 风险分级校准 + 反向审计（红队）**
+   ```bash
+   python audit/quality_pass.py --manuscript audit/state/manuscript/manifest.json \
+     --state audit/state --config audit/perspectives.json
+   ```
+   独立证据审查模型判 `sufficient/partial/insufficient` 并给 影响/可能性/控制 字段；级别由确定性规则算（票数不参与）；
+   红队专门找事实错误/过度推断/反例，有异议的 P0 降为待核。跑完自动重生成报告。
+
+6. **（可选）从已有 state 重新生成专业审计报告 + 领导一页纸（不调模型）**
    ```bash
    python audit/report.py --manuscript audit/state/manuscript/manifest.json \
      --state audit/state --config audit/perspectives.json
    ```
+   产出 `state/report.md`（专业版）与 `state/executive_summary.md`（决策者一页纸）。
 
-6. **巡检（交付前）**：`python audit/stale.py --manuscript ...`，指纹变 → STALE。
+7. **巡检（交付前）**：`python audit/stale.py --manuscript ...`，指纹变 → STALE。
 
 ## 契约红线（不可改）
 

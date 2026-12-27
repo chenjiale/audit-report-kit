@@ -69,6 +69,59 @@ def norm(s: str) -> str:
 
 _PAGE_NO_RE = re.compile(r"^\s*\d{1,3}\s*$")
 
+SUFFICIENCY_LEVELS = ("sufficient", "partial", "insufficient")
+
+
+def calibrate_severity(sufficiency: str | None, impact: str | None,
+                       control: str | None, likelihood: str | None) -> str:
+    """确定性风险分级（票数不参与；仅由证据充分性 + 业务影响 + 现有控制 + 可能性 决定）。
+
+    规则（写入报告方法论）：
+      - 证据不足 insufficient / 字段缺失 → 待核
+      - 影响高 + 控制缺失 → P0
+      - 影响高 + 控制部分 + 可能性高 → P0
+      - 影响高（其余）→ P1
+      - 影响中 + 控制缺失/部分 → P1
+      - 影响中（其余）→ P2
+      - 影响低 → P2
+      - sufficiency=partial 且判为 P0 → 降为 P1（证据仅部分支撑，不得单列为 P0）
+    """
+    suff = (sufficiency or "").strip().lower()
+    imp = (impact or "").strip()
+    ctl = (control or "").strip()
+    lik = (likelihood or "").strip()
+    if suff == "insufficient":
+        return "待核"
+    if suff not in ("sufficient", "partial"):
+        return "待核"
+    if imp not in ("高", "中", "低") or ctl not in ("缺失", "部分", "具备"):
+        return "待核"
+    if imp == "高" and ctl == "缺失":
+        sev = "P0"
+    elif imp == "高" and ctl == "部分" and lik == "高":
+        sev = "P0"
+    elif imp == "高":
+        sev = "P1"
+    elif imp == "中" and ctl in ("缺失", "部分"):
+        sev = "P1"
+    else:
+        sev = "P2"
+    if suff == "partial" and sev == "P0":
+        sev = "P1"
+    return sev
+
+
+def effective_severity(f: dict) -> str:
+    """报告统计用的"生效级别"：锚点未核 / 证据不足 / 反方异议(P0) → 待核；否则用校准或初判级别。"""
+    if f.get("anchor_ok") is False:
+        return "待核"
+    s = f.get("calibrated_severity") or f.get("severity") or "P2"
+    if s == "suggestion":
+        return "P2"
+    if f.get("disputed") and s == "P0":
+        return "待核"
+    return s
+
 
 def clean_page_text(text: str) -> str:
     """剥离材料页脚/页眉的页码行，避免模型被页脚跳号带偏页号归因。
